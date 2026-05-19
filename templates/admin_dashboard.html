@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel — IELTSPro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --ink: #0d1117; --accent: #2a6ef5; --gold: #f0b429;
+            --bg: #f0f4f9; --card: #ffffff; --border: #e2e8f0;
+            --muted: #64748b; --success: #10b981; --danger: #ef4444;
+            --sidebar: #0d1117;
+        }
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--ink); }
+        .layout { display: flex; min-height: 100vh; }
+
+        /* Sidebar */
+        .sidebar {
+            width: 240px; background: var(--sidebar); padding: 28px 20px;
+            display: flex; flex-direction: column; gap: 4px;
+            position: sticky; top: 0; height: 100vh;
+        }
+        .logo { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: white; margin-bottom: 6px; padding: 0 8px; }
+        .logo span { color: var(--gold); }
+        .logo-sub { font-size: 0.7rem; color: rgba(255,255,255,0.3); letter-spacing: 1.5px; text-transform: uppercase; padding: 0 8px; margin-bottom: 28px; }
+        .nav-section { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(255,255,255,0.25); padding: 14px 12px 6px; }
+        .nav-link {
+            display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+            border-radius: 7px; color: rgba(255,255,255,0.5); font-size: 0.88rem;
+            text-decoration: none; cursor: pointer; border: none; background: none;
+            width: 100%; text-align: left; transition: all 0.15s; font-family: inherit;
+        }
+        .nav-link:hover, .nav-link.active { background: rgba(255,255,255,0.07); color: white; }
+        .nav-link .icon { font-size: 1rem; width: 20px; text-align: center; }
+        .sidebar-bottom { margin-top: auto; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.07); }
+        .admin-chip { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 8px; }
+        .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--gold); color: var(--ink); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0; }
+        .admin-info strong { display: block; color: white; font-size: 0.82rem; }
+        .admin-info span { font-size: 0.7rem; color: rgba(255,255,255,0.35); }
+
+        /* Main */
+        .main { flex: 1; padding: 36px 40px; overflow-y: auto; }
+        .page-header { margin-bottom: 28px; }
+        .page-header h1 { font-family: 'Playfair Display', serif; font-size: 2rem; margin-bottom: 4px; }
+        .page-header p { color: var(--muted); font-size: 0.88rem; }
+
+        /* Stats row */
+        .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+        .stat-card { background: var(--card); border-radius: 12px; border: 1px solid var(--border); padding: 20px 22px; }
+        .stat-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+        .stat-icon { font-size: 1.4rem; }
+        .stat-num { font-family: 'Playfair Display', serif; font-size: 2.2rem; color: var(--ink); line-height: 1; }
+        .stat-lbl { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+        /* Content panels */
+        .panel { display: none; }
+        .panel.active { display: block; }
+
+        /* Section card */
+        .section-card { background: var(--card); border-radius: 12px; border: 1px solid var(--border); margin-bottom: 24px; overflow: hidden; }
+        .section-header { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .section-header h3 { font-size: 1rem; font-weight: 600; }
+        .section-body { padding: 24px; }
+
+        /* Table */
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 10px 14px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); background: #f8fafc; font-weight: 600; }
+        td { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; font-size: 0.88rem; vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #fafbfc; }
+
+        /* Badges */
+        .badge { padding: 3px 9px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; }
+        .badge-visible { background: #dcfce7; color: #15803d; }
+        .badge-hidden { background: #fee2e2; color: #b91c1c; }
+        .badge-student { background: #dbeafe; color: #1d4ed8; }
+        .badge-admin { background: #fef9c3; color: #854d0e; }
+
+        /* Action buttons */
+        .btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer; text-decoration: none; border: none; font-family: inherit; transition: all 0.15s; }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-ghost { background: #f1f5f9; color: var(--ink); }
+        .btn-ghost:hover { background: #e2e8f0; }
+        .btn-danger { background: #fef2f2; color: var(--danger); }
+        .btn-danger:hover { background: var(--danger); color: white; }
+        .btn-sm { padding: 5px 10px; font-size: 0.75rem; }
+        .btn-success { background: #f0fdf4; color: #15803d; }
+        .btn-success:hover { background: #dcfce7; }
+
+        /* Forms */
+        .form-grid { display: grid; gap: 14px; }
+        .form-grid-2 { grid-template-columns: 1fr 1fr; }
+        .form-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+        .form-grid-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+        .form-group label { display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #374151; margin-bottom: 6px; }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%; padding: 9px 12px; border: 1.5px solid var(--border);
+            border-radius: 7px; font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+            color: var(--ink); outline: none; transition: border-color 0.2s;
+        }
+        .form-group input:focus, .form-group textarea:focus { border-color: var(--accent); }
+        .form-group textarea { resize: vertical; min-height: 70px; }
+        .form-actions { display: flex; justify-content: flex-end; padding-top: 10px; }
+        .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; margin-top: 4px; }
+        .checkbox-row input { width: auto; }
+
+        /* Search */
+        .search-bar { position: relative; margin-bottom: 16px; }
+        .search-bar input { width: 280px; padding: 8px 12px 8px 34px; border: 1.5px solid var(--border); border-radius: 7px; font-size: 0.88rem; font-family: inherit; outline: none; }
+        .search-bar::before { content: '🔍'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 0.8rem; }
+
+        /* Submission answer collapsible */
+        .sub-answer-block { background: #f8fafc; border-radius: 8px; padding: 14px; margin-top: 10px; }
+        .sub-answer-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 8px; }
+        .sub-answer-text { font-size: 0.87rem; line-height: 1.65; color: #334155; white-space: pre-wrap; max-height: 200px; overflow-y: auto; }
+
+        /* Collapsible row */
+        .sub-row-detail { display: none; }
+        .sub-row-detail td { padding: 0 14px 16px; background: #fafbfc; }
+
+        /* Modals */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 999; align-items: center; justify-content: center; }
+        .modal-overlay.open { display: flex; }
+        .modal { background: white; border-radius: 14px; padding: 32px; max-width: 500px; width: 90%; }
+        .modal h3 { font-family: 'Playfair Display', serif; font-size: 1.4rem; margin-bottom: 20px; }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+        .image-preview { max-width: 100%; border-radius: 8px; margin-top: 8px; display: none; }
+        .file-info { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+        .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+        /* Word count mini bars */
+        .mini-bar-wrap { display: flex; align-items: center; gap: 8px; }
+        .mini-bar { height: 6px; border-radius: 3px; background: #e2e8f0; width: 80px; overflow: hidden; }
+        .mini-bar-fill { height: 100%; border-radius: 3px; background: var(--accent); }
+    </style>
+</head>
+<body>
+<div class="layout">
+
+    <!-- Sidebar -->
+    <nav class="sidebar">
+        <div class="logo">IELTS<span>Pro</span></div>
+        <div class="logo-sub">Admin Console</div>
+
+        <div class="nav-section">Overview</div>
+        <button class="nav-link active" onclick="showPanel('overview')"><span class="icon">📊</span> Dashboard</button>
+
+        <div class="nav-section">Management</div>
+        <button class="nav-link" onclick="showPanel('users')" id="nav-users"><span class="icon">👥</span> Students</button>
+        <button class="nav-link" onclick="showPanel('tests')" id="nav-tests"><span class="icon">📋</span> Exam Bank</button>
+        <button class="nav-link" onclick="showPanel('submissions')" id="nav-submissions"><span class="icon">📝</span> Submissions</button>
+
+        <div class="nav-section">Account</div>
+        <a href="/profile" class="nav-link"><span class="icon">👤</span> My Profile</a>
+
+        <div class="sidebar-bottom">
+            <div class="admin-chip">
+                <div class="avatar">R</div>
+                <div class="admin-info">
+                    <strong>root</strong>
+                    <span>Administrator</span>
+                </div>
+            </div>
+            <a href="/logout" class="nav-link" style="color: #f87171;"><span class="icon">→</span> Sign Out</a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main">
+
+        <!-- ══ OVERVIEW ══ -->
+        <div class="panel active" id="panel-overview">
+            <div class="page-header">
+                <h1>System Overview</h1>
+                <p>Welcome back. Here's what's happening on the platform today.</p>
+            </div>
+
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-top"><div><div class="stat-num">{{ users|length }}</div><div class="stat-lbl">Registered Students</div></div><span class="stat-icon">👥</span></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-top"><div><div class="stat-num">{{ tests|length }}</div><div class="stat-lbl">Exams in Bank</div></div><span class="stat-icon">📋</span></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-top"><div><div class="stat-num">{{ submissions|length }}</div><div class="stat-lbl">Total Submissions</div></div><span class="stat-icon">📝</span></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-top"><div><div class="stat-num">{{ (stats.avg_time or 0)|int }}m</div><div class="stat-lbl">Avg. Time per Exam</div></div><span class="stat-icon">⏱️</span></div>
+                </div>
+            </div>
+
+            <!-- Recent Submissions table -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h3>Recent Submissions</h3>
+                    <button class="btn btn-ghost btn-sm" onclick="showPanel('submissions')">View All →</button>
+                </div>
+                <table>
+                    <thead><tr><th>Student</th><th>Exam</th><th>Task 1</th><th>Task 2</th><th>Time</th><th>Date</th></tr></thead>
+                    <tbody>
+                    {% for sub in submissions[:8] %}
+                    <tr>
+                        <td><strong>{{ sub.username }}</strong></td>
+                        <td>{{ sub.test_title }}</td>
+                        <td>
+                            <div class="mini-bar-wrap">
+                                <span>{{ sub.task1_word_count }}w</span>
+                                <div class="mini-bar"><div class="mini-bar-fill" style="width:{{ [sub.task1_word_count / 2, 100]|min }}%"></div></div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="mini-bar-wrap">
+                                <span>{{ sub.task2_word_count }}w</span>
+                                <div class="mini-bar"><div class="mini-bar-fill" style="width:{{ [sub.task2_word_count / 4, 100]|min }}%"></div></div>
+                            </div>
+                        </td>
+                        <td>{{ sub.time_spent_minutes }} min</td>
+                        <td style="color:var(--muted); font-size:0.82rem;">{{ sub.submitted_at }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" style="text-align:center; color:var(--muted); padding:30px;">No submissions yet.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ══ USERS ══ -->
+        <div class="panel" id="panel-users">
+            <div class="page-header">
+                <h1>Student Management</h1>
+                <p>Add, edit or remove student accounts.</p>
+            </div>
+
+            <!-- Add Student Form -->
+            <div class="section-card">
+                <div class="section-header"><h3>➕ Add New Student</h3></div>
+                <div class="section-body">
+                    <form action="/admin/add-user" method="POST">
+                        <div class="form-grid form-grid-4" style="margin-bottom:14px;">
+                            <div class="form-group"><label>Username *</label><input type="text" name="username" required placeholder="e.g. john_doe"></div>
+                            <div class="form-group"><label>Full Name</label><input type="text" name="full_name" placeholder="John Doe"></div>
+                            <div class="form-group"><label>Email</label><input type="email" name="email" placeholder="john@example.com"></div>
+                            <div class="form-group"><label>Password *</label><input type="password" name="password" required placeholder="••••••••"></div>
+                        </div>
+                        <div class="form-grid form-grid-2">
+                            <div class="form-group"><label>Notes / Additives</label><input type="text" name="additives" placeholder="Optional notes..."></div>
+                            <div class="form-actions"><button type="submit" class="btn btn-primary">Create Student Account</button></div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Student List -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h3>All Students ({{ users|length }})</h3>
+                    <div class="search-bar"><input type="text" id="user-search" placeholder="Search students..." oninput="filterTable('user-table', this.value)"></div>
+                </div>
+                <table id="user-table">
+                    <thead><tr><th>#</th><th>Username</th><th>Full Name</th><th>Email</th><th>Notes</th><th>Joined</th><th>Actions</th></tr></thead>
+                    <tbody>
+                    {% for user in users %}
+                    <tr data-search="{{ user.username }} {{ user.full_name or '' }} {{ user.email or '' }}">
+                        <td style="color:var(--muted);">{{ user.id }}</td>
+                        <td><strong>{{ user.username }}</strong></td>
+                        <td>{{ user.full_name or '—' }}</td>
+                        <td style="color:var(--muted);">{{ user.email or '—' }}</td>
+                        <td style="color:var(--muted); font-size:0.82rem;">{{ user.additives or '—' }}</td>
+                        <td style="color:var(--muted); font-size:0.8rem;">{{ (user.created_at or '—')[:10] }}</td>
+                        <td>
+                            <div style="display:flex; gap:6px;">
+                                <button class="btn btn-ghost btn-sm" onclick="openEditUser({{ user.id }}, '{{ user.username }}', '{{ user.full_name or '' }}', '{{ user.email or '' }}', '{{ user.password }}', '{{ user.additives or '' }}')">✏️ Edit</button>
+                                <a href="/admin/delete-user/{{ user.id }}" class="btn btn-danger btn-sm" onclick="return confirm('Delete {{ user.username }}? This removes all their submissions too.')">🗑️</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" style="text-align:center; color:var(--muted); padding:30px;">No students registered yet.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ══ TESTS ══ -->
+        <div class="panel" id="panel-tests">
+            <div class="page-header">
+                <h1>Exam Bank</h1>
+                <p>Manage exam visibility and create new tests.</p>
+            </div>
+
+            <!-- Tests Table -->
+            <div class="section-card">
+                <div class="section-header"><h3>All Exams ({{ tests|length }})</h3></div>
+                <table>
+                    <thead><tr><th>ID</th><th>Title</th><th>Has Image</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                    {% for test in tests %}
+                    <tr>
+                        <td style="color:var(--muted);">{{ test.id }}</td>
+                        <td><strong>{{ test.title }}</strong></td>
+                        <td>
+                            {% if test.task1_image_filename %}
+                            <span style="color:#10b981;">✅ Yes</span>
+                            {% else %}
+                            <span style="color:var(--muted);">— No image</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if test.is_visible == 1 %}
+                            <span class="badge badge-visible">● Visible</span>
+                            {% else %}
+                            <span class="badge badge-hidden">● Hidden</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="display:flex; gap:6px;">
+                                <a href="/admin/toggle-test/{{ test.id }}" class="btn btn-ghost btn-sm">
+                                    {% if test.is_visible == 1 %}🙈 Hide{% else %}👁️ Show{% endif %}
+                                </a>
+                                <a href="/admin/delete-test/{{ test.id }}" class="btn btn-danger btn-sm" onclick="return confirm('Delete {{ test.title }}? All submissions will be lost.')">🗑️</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" style="text-align:center; color:var(--muted); padding:30px;">No tests created yet.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Add Test Form -->
+            <div class="section-card">
+                <div class="section-header"><h3>🚀 Create New Exam</h3></div>
+                <div class="section-body">
+                    <form action="/admin/add-test" method="POST" enctype="multipart/form-data">
+                        <div class="form-grid" style="margin-bottom:16px;">
+                            <div class="form-group"><label>Exam Title *</label><input type="text" name="title" required placeholder="e.g. Practice Test 2 – Environment"></div>
+                        </div>
+                        <div class="form-grid form-grid-2" style="margin-bottom:16px;">
+                            <div class="form-group">
+                                <label>Task 1 Image (Upload)</label>
+                                <input type="file" name="task1_image" accept="image/*" onchange="previewImage(this)">
+                                <div class="file-info">Supported: JPG, PNG, GIF, WebP — max 5MB</div>
+                                <img id="image-preview" class="image-preview" alt="Preview">
+                            </div>
+                            <div class="form-group"><label>Task 1 Instruction Prompt *</label><textarea name="task1_prompt" required placeholder="The chart below shows... Summarize the information..."></textarea></div>
+                        </div>
+                        <div class="form-grid" style="margin-bottom:16px;">
+                            <div class="form-group"><label>Task 2 Essay Question *</label><textarea name="task2_prompt" required placeholder="Some people believe... To what extent do you agree or disagree?"></textarea></div>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <label class="checkbox-row"><input type="checkbox" name="is_visible" value="1" checked> Make visible to students immediately</label>
+                            <button type="submit" class="btn btn-primary">Create Exam →</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ SUBMISSIONS ══ -->
+        <div class="panel" id="panel-submissions">
+            <div class="page-header">
+                <h1>Submissions Review</h1>
+                <p>Read every student's Task 1 and Task 2 responses.</p>
+            </div>
+
+            <div class="section-card">
+                <div class="section-header">
+                    <h3>All Submissions ({{ submissions|length }})</h3>
+                    <div class="search-bar"><input type="text" id="sub-search" placeholder="Search by student or exam..." oninput="filterSubmissions(this.value)"></div>
+                </div>
+
+                {% for sub in submissions %}
+                <div class="sub-entry" data-search="{{ sub.username }} {{ sub.test_title }}" style="border-bottom: 1px solid var(--border);">
+                    <!-- Header Row -->
+                    <div style="padding: 16px 24px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="toggleSub('sub-{{ sub.id }}')">
+                        <div style="display:flex; gap:20px; align-items:center;">
+                            <div style="width:36px; height:36px; border-radius:50%; background:#dbeafe; color:#1d4ed8; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.9rem; flex-shrink:0;">
+                                {{ sub.username[0].upper() }}
+                            </div>
+                            <div>
+                                <strong>{{ sub.username }}</strong>
+                                <span style="margin-left:10px; font-size:0.82rem; color:var(--muted);">{{ sub.test_title }}</span>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:14px; align-items:center;">
+                            <span style="font-size:0.8rem; color:var(--muted);">T1: <strong>{{ sub.task1_word_count }}w</strong></span>
+                            <span style="font-size:0.8rem; color:var(--muted);">T2: <strong>{{ sub.task2_word_count }}w</strong></span>
+                            <span style="font-size:0.8rem; color:var(--muted);">⏱️ {{ sub.time_spent_minutes }}min</span>
+                            <span style="font-size:0.78rem; color:#94a3b8;">{{ sub.submitted_at }}</span>
+                            <a href="/admin/delete-submission/{{ sub.id }}" class="btn btn-danger btn-sm" onclick="event.stopPropagation(); return confirm('Delete this submission?')">🗑️</a>
+                            <span class="expand-icon" id="icon-sub-{{ sub.id }}" style="color:var(--muted); font-size:0.85rem;">▼</span>
+                        </div>
+                    </div>
+
+                    <!-- Expanded answers -->
+                    <div id="sub-{{ sub.id }}" style="display:none; padding: 0 24px 20px;">
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px;">
+                            <div class="sub-answer-block">
+                                <div class="sub-answer-label">Task 1 Response · {{ sub.task1_word_count }} words</div>
+                                <div class="sub-answer-text">{{ sub.task1_answer or '(No answer recorded)' }}</div>
+                            </div>
+                            <div class="sub-answer-block">
+                                <div class="sub-answer-label">Task 2 Essay · {{ sub.task2_word_count }} words</div>
+                                <div class="sub-answer-text">{{ sub.task2_answer or '(No answer recorded)' }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div style="padding:40px; text-align:center; color:var(--muted);">No submissions yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal-overlay" id="editUserModal">
+    <div class="modal">
+        <h3>Edit Student</h3>
+        <form id="editUserForm" method="POST">
+            <div class="form-grid form-grid-2" style="margin-bottom:14px;">
+                <div class="form-group"><label>Full Name</label><input type="text" name="full_name" id="edit-fullname"></div>
+                <div class="form-group"><label>Email</label><input type="email" name="email" id="edit-email"></div>
+            </div>
+            <div class="form-grid form-grid-2" style="margin-bottom:14px;">
+                <div class="form-group"><label>Password</label><input type="text" name="password" id="edit-password" required></div>
+                <div class="form-group"><label>Notes</label><input type="text" name="additives" id="edit-additives"></div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// Panel navigation
+function showPanel(name) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    const navBtn = document.getElementById('nav-' + name);
+    if (navBtn) navBtn.classList.add('active');
+}
+
+// Check URL hash on load
+const hash = window.location.hash.replace('#', '');
+if (['users', 'tests', 'submissions'].includes(hash)) showPanel(hash);
+
+// Table filter
+function filterTable(tableId, query) {
+    const q = query.toLowerCase();
+    document.querySelectorAll('#' + tableId + ' tbody tr').forEach(row => {
+        const text = (row.dataset.search || row.textContent).toLowerCase();
+        row.style.display = text.includes(q) ? '' : 'none';
+    });
+}
+
+// Submission filter
+function filterSubmissions(query) {
+    const q = query.toLowerCase();
+    document.querySelectorAll('.sub-entry').forEach(el => {
+        const text = (el.dataset.search || el.textContent).toLowerCase();
+        el.style.display = text.includes(q) ? '' : 'none';
+    });
+}
+
+// Toggle submission expand
+function toggleSub(id) {
+    const el = document.getElementById(id);
+    const icon = document.getElementById('icon-' + id);
+    if (el.style.display === 'none') {
+        el.style.display = 'block';
+        icon.textContent = '▲';
+    } else {
+        el.style.display = 'none';
+        icon.textContent = '▼';
+    }
+}
+
+// Edit user modal
+function openEditUser(id, username, fullName, email, password, additives) {
+    document.getElementById('edit-fullname').value = fullName;
+    document.getElementById('edit-email').value = email;
+    document.getElementById('edit-password').value = password;
+    document.getElementById('edit-additives').value = additives;
+    document.getElementById('editUserForm').action = '/admin/edit-user/' + id;
+    document.getElementById('editUserModal').classList.add('open');
+}
+function closeModal() {
+    document.getElementById('editUserModal').classList.remove('open');
+}
+document.getElementById('editUserModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+
+// Image preview
+function previewImage(input) {
+    const preview = document.getElementById('image-preview');
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => { preview.src = e.target.result; preview.style.display = 'block'; };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>
+</body>
+</html>

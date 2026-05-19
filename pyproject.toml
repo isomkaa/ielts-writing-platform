@@ -1,0 +1,11 @@
+[project]
+name = "pythonproject"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.11"
+dependencies = [
+    "deepface==0.0.99",
+    "opencv-python==4.13.0.92",
+    "pip==26.0.1",
+    "tf-keras==2.21.0",
+]

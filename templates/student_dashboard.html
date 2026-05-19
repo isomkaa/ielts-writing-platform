@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard — IELTSPro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --ink: #0d1117;
+            --accent: #2a6ef5;
+            --gold: #f0b429;
+            --bg: #f0f4f9;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --muted: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--ink); }
+        /* Sidebar */
+        .layout { display: flex; min-height: 100vh; }
+        .sidebar {
+            width: 240px; background: var(--ink);
+            padding: 28px 20px; display: flex;
+            flex-direction: column; gap: 4px;
+            position: sticky; top: 0; height: 100vh;
+        }
+        .logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.6rem; color: white;
+            margin-bottom: 32px; padding: 0 8px;
+        }
+        .logo span { color: var(--gold); }
+        .nav-link {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 12px; border-radius: 8px;
+            color: rgba(255,255,255,0.55); font-size: 0.9rem;
+            text-decoration: none; transition: all 0.18s;
+        }
+        .nav-link:hover, .nav-link.active {
+            background: rgba(255,255,255,0.07);
+            color: white;
+        }
+        .nav-link .icon { font-size: 1.1rem; width: 22px; text-align: center; }
+        .sidebar-bottom { margin-top: auto; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.08); }
+        .user-chip {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 12px; margin-bottom: 8px;
+        }
+        .avatar {
+            width: 34px; height: 34px; border-radius: 50%;
+            background: var(--accent); color: white;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 600; font-size: 0.9rem; flex-shrink: 0;
+        }
+        .user-info { overflow: hidden; }
+        .user-info strong { display: block; color: white; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .user-info span { font-size: 0.75rem; color: rgba(255,255,255,0.4); }
+
+        /* Main content */
+        .main { flex: 1; padding: 40px; overflow-y: auto; }
+        .page-header { margin-bottom: 32px; }
+        .page-header h1 { font-family: 'Playfair Display', serif; font-size: 2rem; margin-bottom: 4px; }
+        .page-header p { color: var(--muted); font-size: 0.92rem; }
+
+        /* Section tabs */
+        .tabs { display: flex; gap: 4px; margin-bottom: 28px; background: white; border-radius: 10px; padding: 4px; border: 1px solid var(--border); display: inline-flex; }
+        .tab { padding: 8px 20px; border-radius: 7px; border: none; background: none; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; cursor: pointer; color: var(--muted); transition: all 0.15s; }
+        .tab.active { background: var(--accent); color: white; font-weight: 500; }
+
+        /* Cards grid */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        .test-card {
+            background: var(--card); border-radius: 12px;
+            border: 1px solid var(--border); padding: 24px;
+            transition: box-shadow 0.2s, transform 0.2s;
+        }
+        .test-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.08); transform: translateY(-2px); }
+        .test-card h3 { font-size: 1.05rem; margin-bottom: 8px; }
+        .test-meta { font-size: 0.82rem; color: var(--muted); margin-bottom: 18px; line-height: 1.6; }
+        .start-btn {
+            display: inline-block; background: var(--accent); color: white;
+            padding: 10px 18px; border-radius: 7px; text-decoration: none;
+            font-size: 0.9rem; font-weight: 500; transition: background 0.15s;
+        }
+        .start-btn:hover { background: #1d4ed8; }
+        .badge-new {
+            background: #fef9ec; color: #b45309;
+            font-size: 0.7rem; font-weight: 600;
+            padding: 2px 8px; border-radius: 20px;
+            border: 1px solid #fde68a;
+            display: inline-block; margin-bottom: 10px;
+        }
+
+        /* Submissions */
+        .sub-panel { display: none; }
+        .sub-panel.active { display: block; }
+
+        .submission-card {
+            background: white; border-radius: 12px; border: 1px solid var(--border);
+            padding: 24px; margin-bottom: 16px;
+        }
+        .submission-header {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            margin-bottom: 16px;
+        }
+        .sub-title { font-weight: 600; font-size: 1rem; margin-bottom: 4px; }
+        .sub-meta { font-size: 0.82rem; color: var(--muted); }
+        .sub-stats {
+            display: flex; gap: 16px; margin-bottom: 16px;
+        }
+        .stat-pill {
+            background: #f8fafc; border: 1px solid var(--border);
+            padding: 6px 12px; border-radius: 20px;
+            font-size: 0.8rem; color: #374151;
+        }
+        .answer-block {
+            background: #f8fafc; border-radius: 8px; padding: 14px;
+            margin-bottom: 10px;
+        }
+        .answer-label {
+            font-size: 0.78rem; font-weight: 600; color: var(--muted);
+            letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 8px;
+        }
+        .answer-text {
+            font-size: 0.9rem; line-height: 1.65; color: #374151;
+            white-space: pre-wrap; max-height: 160px; overflow-y: auto;
+        }
+        .toggle-answer {
+            background: none; border: 1px solid var(--border); border-radius: 6px;
+            padding: 6px 14px; font-size: 0.82rem; cursor: pointer;
+            color: var(--accent); font-family: inherit; margin-top: 8px;
+            transition: all 0.15s;
+        }
+        .toggle-answer:hover { background: var(--accent); color: white; border-color: var(--accent); }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center; padding: 60px 20px; color: var(--muted);
+        }
+        .empty-state .empty-icon { font-size: 3rem; margin-bottom: 14px; }
+        .empty-state p { font-size: 0.95rem; }
+
+        /* Section panels */
+        .panel-tests { display: block; }
+
+        .section-hidden { display: none; }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <nav class="sidebar">
+        <div class="logo">IELTS<span>Pro</span></div>
+        <a href="/dashboard" class="nav-link active"><span class="icon">🏠</span> Dashboard</a>
+        <a href="#" class="nav-link" onclick="showSection('submissions'); return false;"><span class="icon">📄</span> My Submissions</a>
+        <a href="/profile" class="nav-link"><span class="icon">👤</span> My Profile</a>
+
+        <div class="sidebar-bottom">
+            <div class="user-chip">
+                <div class="avatar">{{ username[0].upper() }}</div>
+                <div class="user-info">
+                    <strong>{{ username }}</strong>
+                    <span>Student</span>
+                </div>
+            </div>
+            <a href="/logout" class="nav-link" style="color: #f87171;">
+                <span class="icon">→</span> Sign Out
+            </a>
+        </div>
+    </nav>
+
+    <main class="main">
+        <!-- Tests Section -->
+        <div id="section-tests" class="panel-tests">
+            <div class="page-header">
+                <h1>Your Exam Dashboard</h1>
+                <p>Choose a writing test to begin your timed session.</p>
+            </div>
+
+            {% if tests %}
+            <div class="grid">
+                {% for test in tests %}
+                <div class="test-card">
+                    <div class="badge-new">📝 Writing Test</div>
+                    <h3>{{ test.title }}</h3>
+                    <div class="test-meta">
+                        ⏱️ 60 minutes total<br>
+                        📋 Task 1 + Task 2<br>
+                        🎯 Academic Writing Module
+                    </div>
+                    <a href="/test/{{ test.id }}" class="start-btn">Start Exam →</a>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📚</div>
+                <p>No exams available right now.<br>Check back soon!</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Submissions Section -->
+        <div id="section-submissions" class="section-hidden">
+            <div class="page-header">
+                <h1>My Submissions</h1>
+                <p>Review all your past exam answers below.</p>
+            </div>
+
+            {% if submissions %}
+            {% for sub in submissions %}
+            <div class="submission-card">
+                <div class="submission-header">
+                    <div>
+                        <div class="sub-title">{{ sub.test_title }}</div>
+                        <div class="sub-meta">Submitted: {{ sub.submitted_at }}</div>
+                    </div>
+                </div>
+                <div class="sub-stats">
+                    <span class="stat-pill">⏱️ {{ sub.time_spent_minutes }} min</span>
+                    <span class="stat-pill">📝 Task 1: {{ sub.task1_word_count }} words</span>
+                    <span class="stat-pill">✍️ Task 2: {{ sub.task2_word_count }} words</span>
+                </div>
+
+                <div id="answers-{{ sub.id }}" style="display:none;">
+                    <div class="answer-block">
+                        <div class="answer-label">Task 1 Response</div>
+                        <div class="answer-text">{{ sub.task1_answer or '(No answer recorded)' }}</div>
+                    </div>
+                    <div class="answer-block">
+                        <div class="answer-label">Task 2 Response</div>
+                        <div class="answer-text">{{ sub.task2_answer or '(No answer recorded)' }}</div>
+                    </div>
+                </div>
+
+                <button class="toggle-answer" onclick="toggleAnswers({{ sub.id }}, this)">
+                    Show My Answers ▼
+                </button>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📄</div>
+                <p>You haven't submitted any exams yet.<br>
+                <a href="/dashboard" style="color: var(--accent);">Start your first test →</a></p>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+</div>
+
+<script>
+function showSection(name) {
+    document.getElementById('section-tests').style.display = 'none';
+    document.getElementById('section-submissions').style.display = 'none';
+    document.getElementById('section-' + name).style.display = 'block';
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+}
+
+function toggleAnswers(id, btn) {
+    const el = document.getElementById('answers-' + id);
+    if (el.style.display === 'none') {
+        el.style.display = 'block';
+        btn.textContent = 'Hide My Answers ▲';
+    } else {
+        el.style.display = 'none';
+        btn.textContent = 'Show My Answers ▼';
+    }
+}
+
+// Check URL hash on load
+if (window.location.hash === '#submissions') showSection('submissions');
+</script>
+</body>
+</html>
